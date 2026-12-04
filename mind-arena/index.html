@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="hy">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ՄՏՔԻ ԱՐԵՆԱ — MIND ARENA</title>
+<link rel="icon" href="img/brain.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="stars"></div>
+<main class="app">
+
+  <!-- Սկզբնական էջ -->
+  <section id="start" class="screen active">
+    <img class="logo" src="img/brain.svg" alt="Ուղեղ">
+    <h1>ՄՏՔԻ ԱՐԵՆԱ</h1>
+    <div class="cats" aria-hidden="true">🔢 🧩 🔮 🌍 👁️ 💻</div>
+    <p class="sub">10 հարց, 4 պատասխան, մեկ ճիշտ։ Ապացուցիր քո խելքը և նվաճիր մեդալ։</p>
+    <label for="name">Քո անունը</label>
+    <input id="name" type="text" maxlength="20" placeholder="Գրիր անունդ" autocomplete="off">
+    <label>Տարիքային խումբ</label>
+    <div class="groups">
+      <button class="group" data-g="young">10–18 տարեկան<small>Պատանիների հարցեր</small></button>
+      <button class="group" data-g="adult">18–50 տարեկան<small>Մեծահասակների հարցեր</small></button>
+    </div>
+    <p id="err" class="error"></p>
+    <button id="go" class="btn">Սկսել խաղը</button>
+  </section>
+
+  <!-- Խաղի էջ -->
+  <section id="quiz" class="screen">
+    <div class="hud"><span id="num">Հարց 1 / 10</span><span id="who"></span><span id="pts">Միավոր՝ 0</span></div>
+    <div class="bar"><i id="prog"></i></div>
+    <div id="qtype" class="qtype"></div>
+    <h2 id="q" class="question"></h2>
+    <div id="answers" class="answers"></div>
+    <p id="msg" class="msg"></p>
+    <button id="next" class="btn" hidden>Հաջորդ հարցը</button>
+  </section>
+
+  <!-- Արդյունքի էջ -->
+  <section id="result" class="screen">
+    <img id="trophy" class="trophy" src="img/trophy.svg" alt="Գավաթ">
+    <img id="medalImg" class="medal" src="img/medal-gold.svg" alt="Մեդալ">
+    <div class="award">
+      <p id="congrats" class="big"></p>
+      <h2 id="medalName"></h2>
+      <p class="big">Հաղթողի անունը</p>
+      <p id="winner" class="winner"></p>
+      <p id="score" class="big"></p>
+    </div>
+    <button id="again" class="btn">Նորից խաղալ</button>
+  </section>
+</main>
+
+<script>
+const QUESTIONS = {
+  young: [
+    ["math","7 × 8 = ?",["54","56","64","49"],1],
+    ["math","144 ÷ 12 = ?",["11","12","13","14"],1],
+    ["logic","Շարունակիր շարքը՝ 2, 4, 8, 16, ...",["24","30","32","64"],2],
+    ["riddle","Հանելուկ. Որքան շատ վերցնես, այնքան մեծանում է։ Ի՞նչ է դա։",["Փոս","Լեռ","Գետ","Ծառ"],0],
+    ["general","Ո՞րն է Հայաստանի մայրաքաղաքը։",["Գյումրի","Երևան","Վանաձոր","Սևան"],1],
+    ["general","Քանի՞ մոլորակ կա Արեգակնային համակարգում։",["7","8","9","10"],1],
+    ["attention","Քանի՞ տառ կա «ԽԱՂ» բառում։",["2","3","4","5"],1],
+    ["js","JavaScript-ում ո՞ր բառով ենք ստեղծում փոփոխվող փոփոխական։",["let","const","print","int"],0],
+    ["js","Ի՞նչ կտպի console.log(5 % 2)։",["0","1","2","2.5"],1],
+    ["logic","Բոլոր կատուները կենդանիներ են։ Մուրզիկը կատու է։ Ուրեմն Մուրզիկը՝",["կենդանի է","թռչուն է","բույս է","քար է"],0]
+  ],
+  adult: [
+    ["math","240-ի 15%-ը որքա՞ն է։",["32","36","40","24"],1],
+    ["math","Լուծիր՝ 2x + 6 = 20։ x = ?",["6","7","8","10"],1],
+    ["logic","Շարունակիր շարքը՝ 3, 6, 11, 18, 27, ...",["36","38","40","45"],1],
+    ["riddle","Հանելուկ. Ունեմ քաղաքներ, բայց տներ չկան. գետեր, բայց ջուր չկա։ Ի՞նչ եմ։",["Քարտեզ","Երազ","Նկար","Գիրք"],0],
+    ["general","Ո՞վ է ստեղծել հայոց այբուբենը։",["Մեսրոպ Մաշտոց","Մովսես Խորենացի","Կոմիտաս","Սայաթ-Նովա"],0],
+    ["general","Ո՞րն է Երկրի ամենամեծ օվկիանոսը։",["Խաղաղ","Ատլանտյան","Հնդկական","Հյուսիսային սառուցյալ"],0],
+    ["attention","Քանի՞ անգամ է «ա» տառը հանդիպում «արարատ» բառում։",["2","3","4","5"],1],
+    ["js","Ի՞նչ կտա typeof \"5\"։",["number","string","boolean","undefined"],1],
+    ["js","Ի՞նչ է true && false արտահայտության արժեքը։",["true","false","null","undefined"],1],
+    ["logic","Ո՞ր արտահայտությունն է true։",["5 > 3 && 2 > 4","5 > 3 || 2 > 4","!(5 > 3)","5 === \"6\""],1]
+  ]
+};
+
+let playerName = "";
+let group = "";
+let deck = [];
+let index = 0;
+let score = 0;
+let correct = 0;
+let locked = false;
+
+const $ = id => document.getElementById(id);
+
+let audioCtx = null;
+function beep(freq, dur, type) {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type || "sine"; o.frequency.value = freq;
+    g.gain.setValueAtTime(.15, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001, audioCtx.currentTime + dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime + dur);
+  } catch (e) {}
+}
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+function show(id) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  $(id).classList.add("active");
+}
+
+function typeLabel(t) {
+  switch (t) {
+    case "math": return "🔢 Մաթեմատիկա";
+    case "logic": return "🧩 Տրամաբանություն";
+    case "riddle": return "🔮 Հանելուկ";
+    case "general": return "🌍 Ընդհանուր գիտելիքներ";
+    case "attention": return "👁️ Ուշադրություն";
+    case "js": return "💻 JavaScript";
+    default: return "❓ Հարց";
+  }
+}
+
+document.querySelectorAll(".group").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll(".group").forEach(x => x.classList.remove("sel"));
+  b.classList.add("sel");
+  group = b.dataset.g;
+  $("err").textContent = "";
+}));
+
+$("go").addEventListener("click", () => {
+  const n = $("name").value.trim();
+  if (n === "" || n.length < 2) { $("err").textContent = "Գրիր քո անունը (առնվազն 2 տառ)։"; return; }
+  if (group !== "young" && group !== "adult") { $("err").textContent = "Ընտրիր տարիքային խումբը։"; return; }
+  playerName = n;
+  startGame();
+});
+$("name").addEventListener("keydown", e => { if (e.key === "Enter") $("go").click(); });
+
+function startGame() {
+  deck = shuffle(QUESTIONS[group]); // պատահական հերթականություն, առանց կրկնության
+  index = 0; score = 0; correct = 0;
+  $("who").textContent = "👤 " + playerName;
+  show("quiz");
+  showQuestion();
+}
+
+function showQuestion() {
+  locked = false;
+  const [type, text, opts, rightIdx] = deck[index];
+  $("num").textContent = "Հարց " + (index + 1) + " / 10";
+  $("pts").textContent = "Միավոր՝ " + score;
+  $("prog").style.width = (index / 10 * 100) + "%";
+  $("qtype").textContent = typeLabel(type);
+  $("q").textContent = text;
+  $("msg").textContent = ""; $("msg").className = "msg";
+  $("next").hidden = true;
+  const box = $("answers"); box.innerHTML = "";
+  shuffle(opts.map((o, i) => ({ o, ok: i === rightIdx }))).forEach(item => {
+    const b = document.createElement("button");
+    b.className = "ans"; b.textContent = item.o;
+    b.addEventListener("click", () => answer(b, item.ok));
+    box.appendChild(b);
+  });
+}
+
+function answer(btn, isRight) {
+  if (locked) return;
+  locked = true;
+  const items = document.querySelectorAll(".ans");
+  items.forEach(b => b.disabled = true);
+  const [, , opts, rightIdx] = deck[index];
+  const rightText = opts[rightIdx];
+  // === համեմատություն ճիշտ պատասխանի հետ
+  if (isRight === true) {
+    score += 10; correct++;
+    btn.classList.add("ok");
+    $("msg").textContent = "✨ Ճիշտ է։ +10 միավոր։"; $("msg").className = "msg ok";
+    beep(660, .15); setTimeout(() => beep(880, .2), 130);
+  } else {
+    btn.classList.add("bad");
+    items.forEach(b => { if (b.textContent === rightText) b.classList.add("ok"); });
+    $("msg").textContent = "💫 Այս անգամ չստացվեց։ Ճիշտ պատասխանն է՝ " + rightText;
+    $("msg").className = "msg bad";
+    beep(200, .35, "sawtooth");
+  }
+  $("pts").textContent = "Միավոր՝ " + score;
+  $("next").textContent = index === 9 ? "Տեսնել արդյունքը" : "Հաջորդ հարցը";
+  $("next").hidden = false;
+}
+
+$("next").addEventListener("click", () => {
+  index++;
+  if (index < 10) showQuestion(); else showResult();
+});
+
+function showResult() {
+  $("prog").style.width = "100%";
+  let img, name;
+  if (correct >= 9) { img = "gold"; name = "🥇 ՈՍԿԵ ՄԵԴԱԼ"; }
+  else if (correct >= 7) { img = "silver"; name = "🥈 ԱՐԾԱԹԵ ՄԵԴԱԼ"; }
+  else if (correct >= 5) { img = "bronze"; name = "🥉 ԲՐՈՆԶԵ ՄԵԴԱԼ"; }
+  else { img = "retry"; name = "ՓՈՐՁԻՐ ԿՐԿԻՆ"; }
+  const won = correct >= 5;
+  $("trophy").style.display = won ? "block" : "none";
+  $("medalImg").src = "img/medal-" + img + ".svg";
+  $("medalName").textContent = name;
+  $("winner").textContent = won ? "🏆 " + playerName : playerName;
+  $("congrats").textContent = won ? "Շնորհավոր, սիրելի " + playerName : "Մի հուսահատվիր, սիրելի " + playerName;
+  $("score").textContent = "Ճիշտ պատասխաններ՝ " + correct + " / 10 · Միավոր՝ " + score;
+  show("result");
+  if (won) { confetti(); [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, .3), i * 150)); }
+}
+
+function confetti() {
+  const colors = ["#f6d365", "#8b5cf6", "#34d399", "#fb7185", "#60a5fa"];
+  for (let i = 0; i < 60; i++) {
+    const c = document.createElement("i");
+    c.className = "conf";
+    c.style.left = Math.random() * 100 + "vw";
+    c.style.background = colors[i % colors.length];
+    c.style.animationDuration = (2 + Math.random() * 2.5) + "s";
+    document.body.appendChild(c);
+    setTimeout(() => c.remove(), 5000);
+  }
+}
+
+$("again").addEventListener("click", () => {
+  show("start");
+  $("name").value = playerName;
+});
+</script>
+</body>
+</html>
